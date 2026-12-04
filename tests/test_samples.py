@@ -32,11 +32,12 @@ def test_sample_loader_ignores_other_files(tmp_path: Path) -> None:
 
 
 class FakeExtractor:
-    def __init__(self, api_key: str, model: str) -> None:
-        pass
+    def __init__(self, api_key: str, model: str, fallback_model: str | None = None) -> None:
+        self.models_used: set[str] = set()
 
     def extract(self, pdf_bytes: bytes) -> CompressorSpecs:
         assert pdf_bytes.startswith(b"%PDF")
+        self.models_used.add("fake-model")
         return CompressorSpecs(
             model_name=f"model-{len(pdf_bytes)}", max_supported_power_kw=30.0, summary="test"
         )
@@ -57,6 +58,7 @@ def test_sample_button_runs_the_batch_in_one_click(monkeypatch: pytest.MonkeyPat
     at.button(key="extract").click().run()
     assert not at.exception
     assert len(at.dataframe[0].value) == 3
+    assert any("Extracted with fake-model." in c.value for c in at.caption)
 
     at.button(key="clear").click().run()
     assert not at.exception

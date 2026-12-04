@@ -7,7 +7,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from spec_extractor.extraction import GeminiSpecExtractor
+from spec_extractor.extraction import DEFAULT_FALLBACK_MODEL, GeminiSpecExtractor
 from spec_extractor.pipeline import (
     DatasheetResult,
     comparison_frame,
@@ -32,12 +32,14 @@ if not api_key:
     st.stop()
 
 model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+# Used only when the main model is overloaded; set to an empty string to disable.
+fallback = os.environ.get("GEMINI_FALLBACK_MODEL", DEFAULT_FALLBACK_MODEL) or None
 interval = float(os.environ.get("REQUEST_INTERVAL_SECONDS", "4"))
 
 
 @st.cache_resource
-def get_extractor(key: str, model_name: str) -> GeminiSpecExtractor:
-    return GeminiSpecExtractor(api_key=key, model=model_name)
+def get_extractor(key: str, model_name: str, fallback_name: str | None) -> GeminiSpecExtractor:
+    return GeminiSpecExtractor(api_key=key, model=model_name, fallback_model=fallback_name)
 
 
 # The batch is either the bundled samples or the visitor's uploads, kept in session state so
@@ -86,7 +88,8 @@ if clear_col.button("Clear selection", key="clear"):
 
 if run:
     st.session_state.pop("table", None)
-    extractor = get_extractor(api_key, model)
+    extractor = get_extractor(api_key, model, fallback)
+    extractor.models_used.clear()
     results: list[DatasheetResult] = []
     progress = st.progress(0.0, text="Starting...")
 
@@ -102,16 +105,17 @@ if run:
         st.error("No datasheets were extracted successfully.")
         st.stop()
     # Kept with its batch, so the table survives reruns such as the CSV download.
-    st.session_state["table"] = (batch, table)
+    st.session_state["table"] = (batch, table, sorted(extractor.models_used))
 
 shown = st.session_state.get("table")
 if shown is not None and shown[0] == batch:
-    table = shown[1]
+    table, models = shown[1], shown[2]
     st.subheader("Specification comparison")
     st.caption(
         "Completeness is the share of comparison fields the datasheet states. "
         "Warnings flag values that look implausible and should be checked against the PDF. "
         "The summary column is model-generated."
+        + (f" Extracted with {', '.join(models)}." if models else "")
     )
     st.dataframe(
         table,
