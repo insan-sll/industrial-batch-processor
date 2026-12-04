@@ -76,7 +76,7 @@ export $(grep -v '^#' .env | xargs)
 streamlit run industrial_app.py
 ```
 
-Upload the PDFs in `samples/` to try it: a Rotrex fuel-cell compressor, an Atlas Copco GA rotary screw series and an ELGi reciprocating range. They cover very different machines, which shows how completeness varies between datasheets. A dev container is included for GitHub Codespaces.
+Click **Load 3 Sample OEM Datasheets** in the app to run the bundled PDFs in `samples/` in one click, or upload your own: a Rotrex fuel-cell compressor, an Atlas Copco GA rotary screw series and an ELGi reciprocating range, all publicly published manufacturer datasheets. They cover very different machines, which shows how completeness varies between datasheets. A dev container is included for GitHub Codespaces.
 
 ### Configuration
 

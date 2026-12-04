@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
+from pathlib import Path
 
 import pandas as pd
 
@@ -28,6 +29,11 @@ class DatasheetResult:
     specs: CompressorSpecs | None = None
     warnings: tuple[SpecWarning, ...] = ()
     error: str | None = None
+
+
+def load_samples(folder: Path) -> list[tuple[str, bytes]]:
+    """The bundled sample datasheets as (file name, bytes), sorted by name."""
+    return [(p.name, p.read_bytes()) for p in sorted(folder.glob("*.pdf"))]
 
 
 def process_datasheets(
